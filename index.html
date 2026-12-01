@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,bookmark,calendar_month,check,close,coffee,content_copy,delete,dinner_dining,download,info,kitchen,lock,lock_open,lunch_dining,menu_book,nutrition,open_in_new,refresh,remove,restaurant,scale,search,share,shopping_basket,takeout_dining,track_changes,tune,upload,warning&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,bookmark,calendar_month,check,close,coffee,content_copy,delete,dinner_dining,download,edit,info,kitchen,lock,lock_open,lunch_dining,menu_book,nutrition,open_in_new,refresh,remove,restaurant,scale,search,share,shopping_basket,takeout_dining,track_changes,tune,undo,upload,warning&display=block">
 <style>
 /* Layout: app Android (Material 3) — barra de topo, conteúdo numa coluna com listas agrupadas, barra de navegação em baixo, folhas que sobem do fundo */
 :root{
@@ -207,7 +207,7 @@ nav.tabs .badge{position:absolute;top:-2px;left:32px;min-width:16px;height:16px;
 <div id="sheet"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="dados.js?v=57542bfbb2"></script>
+<script src="dados.js?v=d2fe0cf8f0"></script>
 <script>
 // ---------- Dados: dados.js é gerado pelo build.mjs a partir das notas do Obsidian
 const F=window.DADOS.alimentos;
@@ -226,7 +226,7 @@ const LAYER1=[['folhas','Folhas escuras',2],['cruc','Crucíferos',1],['cereais',
 const LAYER2=[['ferm','Fermentado',1],['omega','Linhaça, chia ou nozes',1]];
 
 // ---------- Estado
-const DEFAULT={v:2,ts:0,pantry:{},custom:{},wish:[],qty:{},ok:{},goals:{kcal:2390,p:140,c:300,f:70,mode:'g',pp:23,pf:26,lanche:true,days:3,variedade:'media',split:'equil',splitC:{pa:25,al:35,la:12,ja:28}},plan:null,shop:{manual:[]}};
+const DEFAULT={v:2,ts:0,mac:{},pantry:{},custom:{},wish:[],qty:{},ok:{},goals:{kcal:2390,p:140,c:300,f:70,mode:'g',pp:23,pf:26,lanche:true,days:3,variedade:'media',split:'equil',splitC:{pa:25,al:35,la:12,ja:28}},plan:null,shop:{manual:[]}};
 let S=structuredClone(DEFAULT);
 const ui={tab:'plano',day:0,swapQ:'',pq:'',pf:'todos',rq:'',rf:'todas',sheet:null,cands:[],cz:{i:0,id:null,days:[],q:''},now:{i:0,sel:null},nowC:[]};
 
@@ -247,13 +247,25 @@ const inSeason=k=>{const e=F[k]&&F[k].ep;return !e||noMes(e)};
 const inPeak=k=>{const e=F[k]&&(F[k].ep||F[k].top);return !!e&&noMes(e)};
 const available=k=>inSeason(k)||st(k)!=='a';
 const Z=()=>({kcal:0,p:0,c:0,f:0});
-function addFood(acc,k,g){const x=F[k];if(!x)return acc;acc.kcal+=x.k*g/100;acc.p+=x.p*g/100;acc.c+=x.c*g/100;acc.f+=x.f*g/100;return acc}
-const _ps={};
-function perServing(r){if(_ps[r.id])return _ps[r.id];const a=Z();for(const [k,g] of r.ing)addFood(a,k,g/r.sv);return _ps[r.id]=a}
+// macros corrigidos à mão (na app ou com despensa_macros na nota): cada ingrediente da receita é escalado para a porção dar esses valores
+const MK=['kcal','p','c','f'];
+function macOverride(r){const l=S.mac&&S.mac[r.id];if(l&&(!r.mac||!r.mt||l.ts>r.mt))return l.reset?null:l;return r.mac||null}
+const _raw={},_adj={},_ps={};
+function resetMac(){for(const o of [_raw,_adj,_ps])for(const k in o)delete o[k]}
+function rawServing(r){if(_raw[r.id])return _raw[r.id];const a=Z();for(const [k,g] of r.ing)addFood(a,k,g/r.sv);return _raw[r.id]=a}
+function adjOf(id){
+  if(id in _adj)return _adj[id];const r=R[id],o=r&&macOverride(r);if(!o)return _adj[id]=null;
+  const c=rawServing(r),gs=r.ing.reduce((t,[,g])=>t+g,0)/r.sv||1,a={};
+  for(const m of MK)a[m]=c[m]>=.5?{r:o[m]/c[m]}:{add:(o[m]-c[m])/gs};
+  return _adj[id]=a;
+}
+function addFood(acc,k,g,x){const f=F[k];if(!f)return acc;const a=x&&adjOf(x);
+  for(const [m,v] of [['kcal',f.k],['p',f.p],['c',f.c],['f',f.f]]){let q=v*g/100;if(a)q=a[m].r!=null?q*a[m].r:q+a[m].add*g;acc[m]+=q}return acc}
+function perServing(r){if(_ps[r.id])return _ps[r.id];const o=macOverride(r);return _ps[r.id]=o?{kcal:o.kcal,p:o.p,c:o.c,f:o.f}:rawServing(r)}
 const shortName=k=>F[k].n.replace(/\s*\(.*?\)/g,'').split(' / ')[0];
 // uma refeição é uma receita {r,m} ou um prato montado {parts:[{t:'r',id,m}|{t:'f',k,g}], m}
-function partIngs(p,f=1){if(p.t==='f')return [{k:p.k,g:p.g*f}];const r=R[p.id];return r?r.ing.map(([k,g])=>({k,g:g/r.sv*p.m*f})):[]}
-function mealIngs(m){if(!m)return [];if(m.parts)return m.parts.flatMap(p=>partIngs(p,m.m));const r=R[m.r];return r?r.ing.map(([k,g])=>({k,g:g/r.sv*m.m})):[]}
+function partIngs(p,f=1){if(p.t==='f')return [{k:p.k,g:p.g*f}];const r=R[p.id];return r?r.ing.map(([k,g])=>({k,g:g/r.sv*p.m*f,x:r.id})):[]}
+function mealIngs(m){if(!m)return [];if(m.parts)return m.parts.flatMap(p=>partIngs(p,m.m));const r=R[m.r];return r?r.ing.map(([k,g])=>({k,g:g/r.sv*m.m,x:r.id})):[]}
 const partName=p=>p.t==='f'?shortName(p.k):R[p.id].n;
 const mealName=m=>m.parts?m.parts.map(partName).join(' + '):R[m.r].n;
 const mealKey=m=>m.snack?'s:'+m.snack:m.parts?'c:'+(m.parts[0].t==='f'?m.parts[0].k:m.parts[0].id):m.r;
@@ -264,7 +276,7 @@ function ingCoverage(ings){const t={};for(const {k,g} of ings)if(g>=3)t[k]=(t[k]
 // o que não chega nesta refeição, nos itens com quantidade conhecida
 const mealShort=m=>{if(m.sobra)return [];const t={};for(const {k,g} of mealIngs(m))t[k]=(t[k]||0)+g;return Object.entries(t).filter(([k,g])=>S.qty[k]!=null&&st(k)!=='a'&&S.qty[k]<g*.95)};
 const ingCount=ings=>{const ks=mainKeys(ings);return [ks.filter(k=>st(k)!=='a').length,ks.length]};
-const recIngs=r=>r.ing.map(([k,g])=>({k,g:g/r.sv}));
+const recIngs=r=>r.ing.map(([k,g])=>({k,g:g/r.sv,x:r.id}));
 const coverage=r=>ingCoverage(recIngs(r));
 const mealMiss=m=>m.sobra?[]:mainKeys(mealIngs(m)).filter(k=>st(k)==='a');
 function layersOf(ings){
@@ -274,7 +286,7 @@ function layersOf(ings){
     if(x.vc&&g>=5)L.vc=true; if(x.ac&&g>=3)L.ac=true;}
   return L;
 }
-function macrosOf(ings){const a=Z();for(const {k,g} of ings)addFood(a,k,g);return a}
+function macrosOf(ings){const a=Z();for(const {k,g,x} of ings)addFood(a,k,g,x);return a}
 function dayIngs(d){const day=S.plan.days[d];return day.meals.flatMap(mealIngs).concat(day.extras.map(e=>({k:e.k,g:e.g})))}
 // tamanho das refeições: perfis prontos ou percentagens à mão; sem lanche, a parte dele reparte-se pelas outras
 const SPLITS={equil:['Equilibrado',{pa:25,al:35,la:12,ja:28}],grandes:['Almoço e jantar',{pa:15,al:40,la:10,ja:35}],
@@ -425,7 +437,9 @@ function generatePlan(persist=true){
   ui.day=0;if(persist)save();
 }
 // sem gravar: um plano criado só para mostrar algo não deve contar como alteração
-function ensurePlan(){if(!S.plan||!S.plan.days||!S.plan.days.length||S.plan.lanche!==S.goals.lanche||S.plan.days.some(d=>d.meals.some(m=>!validMeal(m))))generatePlan(false)}
+function tidyMac(){S.mac=S.mac||{};for(const [id,l] of Object.entries(S.mac||{})){const r=R[id];if(!r){delete S.mac[id];continue}
+  if(l.reset?!r.mac&&r.mt>l.ts:r.mac&&MK.every(m=>Math.abs(r.mac[m]-l[m])<.6))delete S.mac[id]}}
+function ensurePlan(){tidyMac();if(!S.plan||!S.plan.days||!S.plan.days.length||S.plan.lanche!==S.goals.lanche||S.plan.days.some(d=>d.meals.some(m=>!validMeal(m))))generatePlan(false)}
 function todayISO(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function dayLabel(d){const [y,mo,da]=S.plan.start.split('-').map(Number);const t=new Date(y,mo-1,da+d);
   const wd=['dom','seg','ter','qua','qui','sex','sáb'][t.getDay()];return (d===0&&S.plan.start===todayISO()?'Hoje':wd.charAt(0).toUpperCase()+wd.slice(1))+' '+t.getDate()}
@@ -717,12 +731,24 @@ function swapResults(d,i){
   return (rs.length?`<div class="sec" style="margin:0 4px -4px;color:var(--muted)">Receitas</div><div class="box">${rs.map(row).join('')}</div>`:'')+
     (cs.length?`<div class="sec" style="margin:0 4px -4px;color:var(--muted)">${POOL[S.plan.days[d].meals[i].slot]==='la'?'Lanches simples':'Pratos montados'}</div><div class="box">${cs.map(row).join('')}</div>`:'');
 }
+const VAULT='Obsidian Vault',notePath=r=>(window.DADOS.pasta||'01 - Conhecimento/Receitas')+'/'+r.file;
+const macLine=o=>`${Math.round(o.kcal)} kcal, ${fmtN(o.p)} p, ${fmtN(o.c)} h, ${fmtN(o.f)} g`;
+// o plugin Advanced URI do Obsidian escreve a propriedade na nota; sem ele a nota só abre
+const advUri=(r,data)=>'obsidian://adv-uri?vault='+encodeURIComponent(VAULT)+'&filepath='+encodeURIComponent(notePath(r)+'.md')+'&frontmatterkey=despensa_macros&data='+encodeURIComponent(data);
+function macBox(r){
+  const o=macOverride(r),ps=perServing(r),local=S.mac[r.id]&&macOverride(r)===S.mac[r.id];
+  if(ui.macEdit!==r.id)return `<div class="btnrow"><button class="btn out" data-act="macedit" data-v="${r.id}">${ic('edit')}Corrigir macros</button></div>${o?`<p class="note" style="margin-top:-8px">Macros corrigidos à mão${local?' na app':' na nota'} · o cálculo pelos ingredientes dava ${mtxt(rawServing(r))}</p>`:''}`;
+  return `<div class="box pad"><span class="t1">Macros por porção</span><div class="fields">${[['kcal','Calorias (kcal)'],['p','Proteína (g)'],['c','Hidratos (g)'],['f','Gordura (g)']].map(([m,l])=>`<label class="field"><span>${l}</span><input type="number" inputmode="decimal" id="mac-${m}" value="${m==='kcal'?Math.round(ps[m]):Math.round(ps[m]*10)/10}"></label>`).join('')}</div>
+  <span class="t2">Ficam já na app. Depois o Obsidian abre e grava <b>despensa_macros</b> na nota (precisa do plugin Advanced URI).</span>
+  <div class="btnrow"><button class="btn fill" data-act="macsave" data-v="${r.id}">${ic('check')}Guardar</button><button class="btn out" data-act="maccancel">Cancelar</button></div>
+  ${o?`<button class="btn text" style="align-self:flex-start" data-act="macreset" data-v="${r.id}">${ic('undo')}Voltar ao cálculo pelos ingredientes</button>`:''}</div>`;
+}
 function sRecipe({id}){
   const r=R[id],ps=perServing(r),wish=S.wish.includes(id);
   const days=S.plan?S.plan.days.map((x,i)=>`<option value="${i}" ${i===ui.day?'selected':''}>${dayLabel(i)}</option>`).join('')+(S.plan.days.length>1?'<option value="all">Todos os dias</option>':''):'';
   const slots=r.slots.length?activeSlots().map(([s],i)=>({s,i,ok:r.slots.includes(POOL[s])})).sort((a,b)=>b.ok-a.ok):[];
-  const url='obsidian://open?vault='+encodeURIComponent('Obsidian Vault')+'&file='+encodeURIComponent('02 - Recursos/Receitas/'+r.file);
-  return sheetTop(esc(r.n),`Rende ${r.sv} ${r.sv>1?'porções':'porção'}${r.tipo?' · componente: '+r.tipo.map(t=>TIPO[t]).join(', '):''}${r.est?' · estimada':''}`)+pills(ps)+
+  const url='obsidian://open?vault='+encodeURIComponent(VAULT)+'&file='+encodeURIComponent(notePath(r));
+  return sheetTop(esc(r.n),`Rende ${r.sv} ${r.sv>1?'porções':'porção'}${r.tipo?' · componente: '+r.tipo.map(t=>TIPO[t]).join(', '):''}${r.est?' · estimada':''}`)+pills(ps)+macBox(r)+
   (r.slots.length?`<button class="btn ${wish?'':'out'}" style="align-self:flex-start" data-act="wish" data-v="${id}" aria-pressed="${wish}">${ic('bookmark',wish?'fill':'')}${wish?'Na lista “quero fazer”':'Quero fazer'}</button>`:'')+
   `${r.tipo?`<p class="note">Entra nos pratos montados do plano como ${r.tipo.map(t=>TIPO[t]).join(' e ')}.</p>`:''}
   <div class="sec" style="margin-top:0">Ingredientes por porção</div>
@@ -796,7 +822,7 @@ function sCooked({d,i}){
   <div class="box">${mainKeys(mealIngs(m)).map(pRow).join('')}</div><button class="btn fill wide" data-act="closesheet">Feito</button>`;
 }
 function openSheet(o){
-  ui.swapQ='';
+  ui.swapQ='';ui.macEdit=null;
   if(!ui.sheet){try{history.pushState({tab:ui.tab,sheet:1},'')}catch(_){}}
   ui.sheet=o;render();
 }
@@ -865,6 +891,13 @@ document.addEventListener('click',e=>{
     case 'nowsel':ui.now.sel=ui.now.sel===+v?null:+v;break;
     case 'noweat':{const x=ui.nowC[+v],ti=todayIdx(),i=ui.now.i;if(!x||ti<0)return;
       replaceMeal(ti,i,{...structuredClone(x.m),lock:true});save();ui.day=ti;toast(mealName(x.m)+' posto em hoje, '+SLOTS[x.m.slot].toLowerCase());closeSheet();return}
+    case 'macedit':ui.macEdit=v;break;
+    case 'maccancel':ui.macEdit=null;break;
+    case 'macsave':{const o={ts:Date.now()};for(const m of MK){const n=parseFloat(String(document.getElementById('mac-'+m).value).replace(',','.'));if(!(n>=0)){toast('Preenche os quatro valores');return}o[m]=n}
+      S.mac[v]=o;resetMac();ui.macEdit=null;save();render();toast('Macros guardados. A abrir o Obsidian…');
+      setTimeout(()=>{location.href=advUri(R[v],macLine(o))},400);return}
+    case 'macreset':{const r=R[v];S.mac[v]={...rawServing(r),ts:Date.now(),reset:true};resetMac();ui.macEdit=null;save();render();
+      if(r.mac){toast('A apagar o valor na nota…');setTimeout(()=>{location.href=advUri(r,'')},400)}else toast('Voltou ao cálculo pelos ingredientes');return}
     case 'custom':ensurePlan();ui.cz={i:Math.min(ui.cz.i,activeSlots().length-1),id:null,days:[],q:''};openSheet({type:'custom'});return;
     case 'czslot':ui.cz.i=+v;ui.cz.days=[];if(!ui.cz.id)ui.cz.q='';break;
     case 'czpick':ui.cz.id=v;break;
