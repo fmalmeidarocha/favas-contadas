@@ -957,6 +957,11 @@ function copyShop(){
   try{history.replaceState({tab:ui.tab},'')}catch(_){}
   ensurePlan();render();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// no telemóvel a app fica aberta dias a fio: ao voltar a ela vê se há receitas novas no site e recarrega
+const MYV=((document.querySelector('script[src^="dados.js"]')||{}).src||'').match(/v=(\w+)/)?.[1];let lastChk=0;
+async function checkNew(){if(!MYV||document.hidden||ui.sheet||Date.now()-lastChk<30000)return;lastChk=Date.now();
+  try{const t=await (await fetch('./?_='+Date.now(),{cache:'no-store'})).text(),v=t.match(/dados\.js\?v=(\w+)/)?.[1];if(v&&v!==MYV){let k='';try{k=sessionStorage.getItem('favas-rl')}catch(e){}if(k===v)return;try{sessionStorage.setItem('favas-rl',v)}catch(e){}location.reload()}}catch(e){}}
+document.addEventListener('visibilitychange',checkNew);setTimeout(checkNew,3000);
 })();
 </script>
 </body>
