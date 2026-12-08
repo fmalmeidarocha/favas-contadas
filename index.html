@@ -273,8 +273,9 @@ const mealName=m=>m.parts?m.parts.map(partName).join(' + '):R[m.r].n;
 const mealKey=m=>m.snack?'s:'+m.snack:m.parts?'c:'+(m.parts[0].t==='f'?m.parts[0].k:m.parts[0].id):m.r;
 const validMeal=m=>m&&(m.parts?m.parts.every(p=>p.t==='f'?F[p.k]:R[p.id]):R[m.r]);
 const mainKeys=ings=>{const s=new Set();for(const {k,g} of ings)if(g>=3)s.add(k);return [...s]};
-// quanto há em casa: a quantidade que disseste; sem ela, 1 embalagem (ou pouco, se marcado "Pouco"); a granel conta como chegar
-function stockOf(k){const s=st(k),x=F[k];if(s==='a')return 0;if(S.qty[k]!=null)return S.qty[k];const u=x&&x.un;
+// quanto há em casa: a quantidade que disseste; sem ela, 1 embalagem nas coisas que vêm em bloco/lata (tofu, tempeh, grão…),
+// pouco se marcado "Pouco", e o resto conta como chegar
+function stockOf(k){const s=st(k),x=F[k];if(s==='a')return 0;if(S.qty[k]!=null)return S.qty[k];const u=PACOTE[k]&&x&&x.un;
   if(s==='p')return u?u*.4:(x&&x.s1||50)*2;return u||Infinity}
 // enquanto o plano se monta, _left guarda o que as outras refeições já gastaram, para não contar o mesmo tofu duas vezes
 let _left=null;
@@ -318,10 +319,13 @@ function fitMult(r,kcalT){return clamp(q4(kcalT/Math.max(perServing(r).kcal,1)),
 function pantryBonus(ings,d){
   const t={};for(const {k,g} of ings)t[k]=(t[k]||0)+g;let uso=0,pri=0;
   const df=[1,.8,.5][d]??.25;
+  let falta=0;
   for(const [k,g] of Object.entries(t)){if(g<10||st(k)==='a')continue;const gasto=_left&&_left[k]||0,resta=stockOf(k)-gasto;
+    // o que se sabe que já não chega (outras refeições do plano gastaram-no) puxa a refeição para trás
+    if(resta<g*.8)falta+=Math.min(1,(g-Math.max(resta,0))/g);
     if(resta<g*.5)continue;if(g>=15)uso++;
     if(isFirst(k))pri+=gasto?(isFinite(resta)?.5:.25):1.5}
-  return Math.min(1.2,.2*uso)+Math.min(3,pri)*df;
+  return Math.min(1.2,.2*uso)+Math.min(3,pri)*df-1.5*Math.min(2,falta);
 }
 function scoreIngs(ings,share,accL,key,sv,used,rand,bonus=0){
   const G=S.goals,M=macrosOf(ings),T=x=>G[x]*share;
