@@ -209,7 +209,7 @@ nav.tabs .badge{position:absolute;top:-2px;left:32px;min-width:16px;height:16px;
 <div id="sheet"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="dados.js?v=9a22085a71"></script>
+<script src="dados.js?v=64588e88f7"></script>
 <script>
 // ---------- Dados: dados.js é gerado pelo build.mjs a partir das notas do Obsidian
 const F=window.DADOS.alimentos;
@@ -230,7 +230,7 @@ const LAYER1=[['folhas','Folhas escuras',2],['cruc','Crucíferos',1],['cereais',
 const LAYER2=[['ferm','Fermentado',1],['omega','Linhaça, chia ou nozes',1]];
 
 // ---------- Estado
-const DEFAULT={v:2,ts:0,mac:{},first:{},pantry:{},custom:{},wish:[],qty:{},ok:{},goals:{kcal:2390,p:140,c:300,f:70,mode:'g',pp:23,pf:26,slots:['pa','al','la','ja'],days:3,variedade:'media',split:'equil',splitC:{pa:25,lm:10,al:35,la:12,ja:28,ce:8}},plan:null,shop:{manual:[]}};
+const DEFAULT={v:2,ts:0,mac:{},first:{},pantry:{},custom:{},wish:[],qty:{},ok:{},goals:{kcal:2390,p:140,c:300,f:70,mode:'g',pp:23,pf:26,slots:['pa','al','la','ja'],days:3,variedade:'media',desp:'pref',split:'equil',splitC:{pa:25,lm:10,al:35,la:12,ja:28,ce:8}},plan:null,shop:{manual:[]}};
 let S=structuredClone(DEFAULT);
 const ui={tab:'plano',day:0,swapQ:'',pq:'',pf:'todos',rq:'',rf:'todas',sheet:null,cands:[],cz:{i:0,id:null,days:[],q:''},now:{i:0,sel:null},nowC:[]};
 
@@ -291,6 +291,12 @@ function stockOf(k){const s=st(k),x=F[k];if(s==='a')return 0;if(S.qty[k]!=null)r
 // enquanto o plano se monta, _left guarda o que as outras refeições já gastaram, para não contar o mesmo tofu duas vezes
 let _left=null;
 const haveQ=(k,g)=>{const w=haveW(k);if(!w)return 0;const q=stockOf(k)-(_left&&_left[k]||0);return q<g*.8?(q>g*.3?.4:.15):w};
+// como o plano usa a despensa: 'so' = só o que há em casa, 'pref' = dá prioridade, 'ign' = não olha para ela
+let _desp=null;
+const DESP=()=>_desp||S.goals.desp||'pref';
+// quantas coisas faltam ou não chegam, contando com o que as outras refeições já gastaram
+function faltas(ings){const t={};for(const {k,g} of ings)if(g>=3)t[k]=(t[k]||0)+g;
+  return Object.entries(t).filter(([k,g])=>st(k)==='a'||S.qty[k]!=null&&S.qty[k]-(_left&&_left[k]||0)<g*.95).length}
 // "usar primeiro": coisas que se estragam em breve
 const firstOf=()=>S.first||(S.first={});
 const isFirst=k=>firstOf()[k]&&st(k)!=='a';
@@ -328,6 +334,7 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 function fitMult(r,kcalT){return clamp(q4(kcalT/Math.max(perServing(r).kcal,1)),.5,2.5)}
 
 function pantryBonus(ings,d){
+  if(DESP()==='ign')return 0;
   const t={};for(const {k,g} of ings)t[k]=(t[k]||0)+g;let uso=0,pri=0;
   const df=[1,.8,.5][d]??.25;
   let falta=0;
@@ -346,7 +353,7 @@ function scoreIngs(ings,share,accL,key,sv,used,rand,bonus=0){
   // ingredientes fora de época que não estão em casa: a receita fica para trás
   let pen=1.5*mainKeys(ings).filter(k=>!available(k)).length-.15*mainKeys(ings).filter(inPeak).length;if(used.today.has(key))pen+=10;// as sobras já repetem a receita; voltar a cozinhá-la na mesma semana conta como repetição
   if(used.recent.has(key))pen+=V().pen;
-  return 5*ingCoverage(ings)-2*e+1.2*gain-pen+rand*.9+bonus;
+  return (DESP()==='ign'?0:5*ingCoverage(ings))-2*e+1.2*gain-pen+rand*.9+bonus;
 }
 // prato montado: a proteína acerta a proteína, a base completa as calorias, 2 legumes tapam o que falta nas camadas
 const unitPart=p=>p.t==='f'?{t:'f',k:p.k,g:F[p.k].cp}:{t:'r',id:p.id,m:1};
@@ -366,9 +373,9 @@ function buildCombo(P,B,share,accL,avoid=new Set(),rnd=()=>0){
   const baseL=layersOf([...partIngs(Pu),...partIngs(Bu)]),vegs=[],taken={...accL};
   for(const g of ['folhas','cruc','vegetais'])taken[g]+=baseL[g];
   for(let n=0;n<2;n++){
-    let best=null,bs=-1;
+    let best=null,bs=-1e9;
     for(const V of COMP.legume){if(vegs.some(v=>v.k===V.k)||!available(V.k))continue;
-      const L=layersOf(partIngs(unitPart(V)));let s=.8*haveW(V.k)+(inPeak(V.k)?.4:0)+.5*rnd()-(avoid.has(V.k)?.7:0);
+      const L=layersOf(partIngs(unitPart(V)));let s=(DESP()==='ign'?0:.8*haveW(V.k))-(DESP()==='so'&&faltas(partIngs(unitPart(V)))?20:0)+(inPeak(V.k)?.4:0)+.5*rnd()-(avoid.has(V.k)?.7:0);
       for(const [g,,t] of LAYER1)s+=Math.min(L[g],Math.max(0,t-taken[g]))/t;
       if(s>bs){bs=s;best=V}}
     const v=unitPart(best);vegs.push(v);const L=layersOf(partIngs(v));for(const g in L)if(typeof L[g]==='number')taken[g]+=L[g];
@@ -436,6 +443,8 @@ function pickFor0(d,slotIdx,excludeKey){
     const ings=mealIngs(meal);
     out.push({kind:'c',meal,ings,score:scoreIngs(ings,share,accL,key,1,used,rand(),seasonScore(fk)-(proc?.15:0)-(avoid.has(fk)?.5:0)-3.5+novas(ings)+pantryBonus(ings,d))});
   }
+  // só o que há em casa: primeiro o que não precisa de compras; se nada der, o que tiver menos em falta
+  if(DESP()==='so'){for(const c of out)c.falta=faltas(c.ings);return out.sort((a,b)=>a.falta-b.falta||b.score-a.score)}
   return out.sort((a,b)=>b.score-a.score);
 }
 const toMeal=(c,slot)=>c.kind==='r'?{slot,r:c.r.id,m:c.m,done:false}:{slot,...structuredClone(c.meal),done:false};
@@ -445,6 +454,9 @@ function scheduleSobras(d,i){
   const m=S.plan.days[d].meals[i];if(!m||m.parts||m.sobra)return;
   const r=R[m.r],pool=POOL[m.slot],sl=activeSlots();
   let n=Math.min(Math.floor((r.sv-m.m)/m.m+.25),pool==='ref'?V().sob[0]:V().sob[1]);
+  // só o que há em casa: não promete sobras para as quais os ingredientes não chegam
+  if(DESP()==='so'){const t={},u={};for(const {k,g} of mealIngs(m))t[k]=(t[k]||0)+g;for(const x of S.plan.days.flatMap(y=>y.meals))if(x&&x!==m)for(const {k,g} of mealIngs(x))u[k]=(u[k]||0)+g;
+    for(const k in t)if(t[k]>=3&&st(k)!=='a'&&S.qty[k]!=null)n=Math.min(n,Math.max(0,Math.floor((S.qty[k]-(u[k]||0))/t[k]+.05)-1))}
   for(let dd=d+1;dd<Math.min(S.plan.days.length,d+(pool==='ref'?V().ext[0]:V().ext[1]))&&n>0;dd++)
     sl.forEach(([s],ii)=>{if(pool==='la'&&S.plan.days[dd].meals.some(x=>x&&x.r===m.r))return;// o mesmo lanche só uma vez por dia
       if(n>0&&POOL[s]===pool&&!S.plan.days[dd].meals[ii]){S.plan.days[dd].meals[ii]={slot:s,r:m.r,m:m.m,sobra:true,from:[d,i],done:false};n--}});
@@ -497,13 +509,13 @@ function suggestions(d){
   const dp=G.p-M.p;
   if(dp>12){
     const opts=PROT.map(([k,sv,cap])=>({k,g:Math.min(cap,Math.max(sv/2,Math.round(dp/(F[k].p/100)/5)*5)),w:haveW(k)})).sort((a,b)=>b.w-a.w||F[b.k].p/F[b.k].k-F[a.k].p/F[a.k].k);
-    const o=opts[0];out.push({k:o.k,g:o.g,why:`faltam ${Math.round(dp)} g de proteína`});
+    const o=opts[0];if(DESP()!=='so'||o.w)out.push({k:o.k,g:o.g,why:`faltam ${Math.round(dp)} g de proteína`});
   }
   for(const [g,label,t] of [...LAYER1,...LAYER2]){
     const miss=t-L[g];if(miss<.5)continue;
     const cands=Object.entries(F).filter(([k,x])=>available(k)&&(g==='omega'?x.o:g==='ferm'?x.fe:x.g1===g))
       .map(([k,x])=>({k,w:haveW(k),sv:g==='omega'?x.o:g==='ferm'?x.fe:x.s1})).sort((a,b)=>b.w-a.w);
-    const c=cands[0];if(!c)continue;
+    const c=cands[0];if(!c||DESP()==='so'&&!c.w)continue;
     out.push({k:c.k,g:Math.round(c.sv*Math.max(1,Math.round(miss))),why:`${label}: ${fmtN(L[g])} de ${t}`});
   }
   return out;
@@ -609,6 +621,8 @@ function vPlano(){
   const bar=(v,t,col)=>`<div class="bar ${v>t*1.1?'over':''}"><i style="width:${Math.min(100,v/t*100)}%;background:${col}"></i></div>`;
   h+=`<div class="box sum"><div class="big">${Math.round(M.kcal)} <small>/ ${G.kcal} kcal</small></div>${bar(M.kcal,G.kcal,'var(--ink)')}
     <div class="mbars">${[['Proteína',M.p,G.p,'var(--accent)'],['Hidratos',M.c,G.c,'var(--mc)'],['Gordura',M.f,G.f,'var(--mf)']].map(([l,v,t,c])=>`<div class="mb"><span>${l}</span><b class="num">${Math.round(v)} <span class="muted" style="font-weight:400">/ ${t} g</span></b>${bar(v,t,c)}</div>`).join('')}</div></div>`;
+  const semTudo=DESP()==='so'?S.plan.days.flatMap(x=>x.meals).filter(m=>m&&!m.done&&!m.sobra&&(mealMiss(m).length||mealShort(m).length)).length:0;
+  if(semTudo)h+=`<div class="warn">${ic('warning')}<span>${semTudo===1?'Uma refeição do plano precisa':semTudo+' refeições do plano precisam'} de algo que não tens. Está nas compras.</span></div>`;
   h+=`<div class="sec">Refeições</div><div class="box">${day.meals.map((m,i)=>mealRow(d,i,m)).join('')}</div>`;
   const inPlan=new Set(S.plan.days.flatMap(x=>x.meals.map(m=>m&&m.r)));
   const fora=S.wish.filter(id=>R[id]&&!inPlan.has(id));
@@ -625,7 +639,7 @@ function vPlano(){
     h+=sugs.map(s=>`<div class="li"><div class="tx"><span class="t1">${esc(F[s.k].n)} <span class="muted num">${fmtQ(s.k,s.g)}</span></span><span class="t2">${esc(s.why)}${st(s.k)==='a'?' · tens de comprar':''}</span></div><button class="ibtn" style="background:var(--accent-soft);color:var(--on-accent-soft)" data-act="addextra" data-d="${d}" data-k="${s.k}" data-g="${s.g}" aria-label="Juntar ${esc(F[s.k].n)}">${ic('add')}</button></div>`).join('');
     h+=`</div>`;
   }
-  h+=`<p class="note">Plano de ${S.plan.days.length} dia${S.plan.days.length>1?'s':''}, feito com o que tens agora. Toca numa refeição para trocar, fixar, mudar a porção ou ver a receita. ${ic('refresh','sm')} refaz o plano e mantém as refeições fixadas.</p>`;
+  h+=`<p class="note">Plano de ${S.plan.days.length} dia${S.plan.days.length>1?'s':''}, ${{so:'feito só com o que tens em casa',pref:'feito a dar prioridade ao que tens',ign:'feito sem olhar para a despensa'}[DESP()]}. Toca numa refeição para trocar, fixar, mudar a porção ou ver a receita. ${ic('refresh','sm')} refaz o plano e mantém as refeições fixadas.</p>`;
   return h;
 }
 function mealRow(d,i,m){
@@ -716,6 +730,7 @@ function vObjetivos(){
   <div class="sec">Plano</div><div class="box">
   <div class="li stack"><span class="t1">Dias a planear</span><span class="segb" role="group" aria-label="Dias a planear">${[1,3,5,7].map(n=>`<button data-act="days" data-v="${n}" aria-pressed="${G.days===n}">${n}</button>`).join('')}</span></div>
   <div class="li stack"><span class="tx"><span class="t1">Variedade</span><span class="t2">${{pouca:'Repete as mesmas refeições e usa mais sobras',media:'Equilíbrio entre variar e repetir',muita:'Quase sempre refeições diferentes, poucas sobras'}[G.variedade||'media']}</span></span><span class="segb" role="group" aria-label="Variedade">${[['pouca','Pouca'],['media','Média'],['muita','Muita']].map(([v,l])=>`<button data-act="var" data-v="${v}" aria-pressed="${(G.variedade||'media')===v}">${l}</button>`).join('')}</span></div>
+  <div class="li stack"><span class="tx"><span class="t1">Usar a despensa</span><span class="t2">${{so:'Só refeições com tudo em casa. Se nenhuma der, escolhe a que tiver menos em falta e avisa',pref:'Prefere o que tens, mas pode pedir para comprar algumas coisas',ign:'Escolhe só pelos objetivos, variedade e época, e compras o que faltar'}[DESP()]}</span></span><span class="segb" role="group" aria-label="Usar a despensa">${[['so','Só o que há'],['pref','Preferir'],['ign','Ignorar']].map(([v,l])=>`<button data-act="desp" data-v="${v}" aria-pressed="${DESP()===v}">${l}</button>`).join('')}</span></div>
   <div class="li stack"><span class="tx"><span class="t1">Refeições por dia · ${G.slots.length}</span><span class="t2">Marca as que fazes. As calorias do dia repartem-se por elas.</span></span>
   <div class="pills g2 refs" role="group" aria-label="Refeições por dia">${Object.entries(SLOTS).map(([k,l])=>{const on=G.slots.includes(k);return `<button class="chip" data-act="slot" data-v="${k}" aria-pressed="${on}">${ic(on?'check':SLOTICON[k],'sm')}${l}</button>`}).join('')}</div></div>
   ${vSplit()}
@@ -724,7 +739,7 @@ function vObjetivos(){
   <button class="li tap" data-act="exportar">${ic('download')}<span class="tx"><span class="t1">Exportar cópia</span><span class="t2">Guarda um ficheiro com a despensa e o plano</span></span></button>
   <label class="li tap" for="importar">${ic('upload')}<span class="tx"><span class="t1">Importar cópia</span><span class="t2">Repõe a partir de um ficheiro exportado</span></span></label><input type="file" id="importar" accept="application/json,.json" hidden></div>
   <p class="note">Os dados ficam só neste telemóvel. ${Object.values(R).filter(r=>r.slots.length).length} receitas e ${Object.values(R).filter(r=>r.tipo).length} componentes do Obsidian, atualizados a ${window.DADOS.atualizado.split('-').reverse().join('/')}.</p>
-  <div class="sec">Como escolhe</div><div class="box pad"><span class="t2" style="line-height:1.55">Para cada refeição compara receitas e pratos montados (proteína + base + legumes). Dá prioridade ao que tens em casa e às receitas da lista “quero fazer”, ajusta a porção às calorias e macros (repartidas pelas refeições conforme o tamanho que escolheste), e prefere o que preenche as porções das 3 camadas que ainda faltam no dia. Receitas de várias porções ficam como sobras para os dias seguintes. Enquanto o plano não chega à meta de plantas diferentes, as receitas com plantas novas ganham vantagem (ervas contam ¼; óleos, açúcar e produtos processados não contam). Castanha-do-brasil, algas e suplementos ficam de fora.</span></div>`;
+  <div class="sec">Como escolhe</div><div class="box pad"><span class="t2" style="line-height:1.55">Para cada refeição compara receitas e pratos montados (proteína + base + legumes). ${{so:'Usa só o que tens em casa, dá prioridade às',pref:'Dá prioridade ao que tens em casa e às',ign:'Não olha para a despensa, dá prioridade às'}[DESP()]} receitas da lista “quero fazer”, ajusta a porção às calorias e macros (repartidas pelas refeições conforme o tamanho que escolheste), e prefere o que preenche as porções das 3 camadas que ainda faltam no dia. Receitas de várias porções ficam como sobras para os dias seguintes. Enquanto o plano não chega à meta de plantas diferentes, as receitas com plantas novas ganham vantagem (ervas contam ¼; óleos, açúcar e produtos processados não contam). Castanha-do-brasil, algas e suplementos ficam de fora.</span></div>`;
 }
 
 // ---------- Folhas inferiores
@@ -833,7 +848,8 @@ function slotNow(){const h=new Date().getHours()+new Date().getMinutes()/60,sl=a
   const i=sl.findIndex(x=>h<ate[x]);return i<0?sl.length-1:i}
 function nowCands(){
   const i=ui.now.i,slot=activeSlots()[i][0],ti=Math.max(0,todayIdx()),seen=new Set(),ok=[],quase=[];
-  for(const c of pickFor(ti,i)){const m=toMeal(c,slot),key=mealKey(m);if(seen.has(key))continue;seen.add(key);
+  let cs;_desp='pref';try{cs=pickFor(ti,i)}finally{_desp=null}
+  for(const c of cs){const m=toMeal(c,slot),key=mealKey(m);if(seen.has(key))continue;seen.add(key);
     const miss=mealMiss(m),curto=mealShort(m).length;
     if(!miss.length&&!curto&&ok.length<8)ok.push({c,m,miss});else if(miss.length+curto===1&&quase.length<4)quase.push({c,m,miss})}
   return ui.nowC=[...ok,...quase],{ok,quase};
@@ -958,6 +974,7 @@ document.addEventListener('click',e=>{
       undoable(sl.length+' refeições por dia: plano refeito',()=>{S.goals.slots=sl;ensurePlan()});break}
     case 'split':S.goals.split=v;save();toast('Carrega em “Gerar plano” para aplicar');break;
     case 'var':S.goals.variedade=v;save();toast('Carrega em “Gerar plano” para aplicar');break;
+    case 'desp':S.goals.desp=v;save();toast('Carrega em “Gerar plano” para aplicar');break;
     case 'gmode':S.goals.mode=v;syncGoals(S.goals);save();break;
     case 'closesheet':closeSheet();return;
     default:return;
