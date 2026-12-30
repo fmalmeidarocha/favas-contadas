@@ -219,7 +219,7 @@ summary::-webkit-details-marker{display:none}
 <div id="sheet"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="dados.js?v=e380123da5"></script>
+<script src="dados.js?v=76c72fe281"></script>
 <script>
 // ---------- Dados: dados.js é gerado pelo build.mjs a partir das notas do Obsidian
 const F=window.DADOS.alimentos;
@@ -806,11 +806,11 @@ const macLine=o=>`${Math.round(o.kcal)} kcal, ${fmtN(o.p)} p, ${fmtN(o.c)} h, ${
 const advUri=(r,data)=>'obsidian://adv-uri?vault='+encodeURIComponent(VAULT)+'&filepath='+encodeURIComponent(notePath(r)+'.md')+'&frontmatterkey=despensa_macros&data='+encodeURIComponent(data);
 function macBox(r){
   const o=macOverride(r),ps=perServing(r),local=S.mac[r.id]&&macOverride(r)===S.mac[r.id];
-  if(ui.macEdit!==r.id)return `<div class="btnrow"><button class="btn out" data-act="macedit" data-v="${r.id}">${ic('edit')}Corrigir macros</button></div>${o?`<p class="note" style="margin-top:-8px">Macros corrigidos à mão${local?' na app':' na nota'}, o cálculo pelos ingredientes dava ${mtxt(rawServing(r))}</p>`:''}`;
+  if(ui.macEdit!==r.id)return `<div class="btnrow"><button class="btn out" data-act="macedit" data-v="${r.id}">${ic('edit')}Corrigir macros</button></div>${o&&r.soma&&!local?`<p class="note" style="margin-top:-8px">Soma ${lista(r.sub.map(x=>'“'+esc(x.n)+'”'))} com os outros ingredientes.</p>`:o?`<p class="note" style="margin-top:-8px">Macros corrigidos à mão${local?' na app':' na nota'}, o cálculo pelos ingredientes dava ${mtxt(rawServing(r))}</p>`:''}`;
   return `<div class="box pad"><span class="t1">Macros por porção</span><div class="fields">${[['kcal','Calorias (kcal)'],['p','Proteína (g)'],['c','Hidratos (g)'],['f','Gordura (g)']].map(([m,l])=>`<label class="field"><span>${l}</span><input type="number" inputmode="decimal" id="mac-${m}" value="${m==='kcal'?Math.round(ps[m]):Math.round(ps[m]*10)/10}"></label>`).join('')}</div>
   <span class="t2">Ficam já na app. Depois o Obsidian abre e grava <b>despensa_macros</b> na nota (precisa do plugin Advanced URI).</span>
   <div class="btnrow"><button class="btn fill" data-act="macsave" data-v="${r.id}">${ic('check')}Guardar</button><button class="btn out" data-act="maccancel">Cancelar</button></div>
-  ${o?`<button class="btn text" style="align-self:flex-start" data-act="macreset" data-v="${r.id}">${ic('undo')}Voltar ao cálculo pelos ingredientes</button>`:''}</div>`;
+  ${o&&(!r.soma||local)?`<button class="btn text" style="align-self:flex-start" data-act="macreset" data-v="${r.id}">${ic('undo')}Voltar ao cálculo pelos ingredientes</button>`:''}</div>`;
 }
 function sRecipe({id}){
   const r=R[id],ps=perServing(r),wish=S.wish.includes(id);
@@ -824,7 +824,7 @@ function sRecipe({id}){
   <div class="box">${r.ing.map(([k,g])=>`<div class="li" style="min-height:48px">${stDot(k,'sm')}<span class="t1" style="flex:1">${esc(F[k].n)}</span><span class="t2 num">${fmtP(k,g/r.sv)}</span></div>`).join('')}</div>
   <p class="note">${r.est?'Esta nota não tem a propriedade despensa: as quantidades foram tiradas da lista de ingredientes e podem falhar.':'Quantidades da propriedade despensa da nota.'} Sal, especiarias e água não contam.</p>
   ${slots.length&&days?`<div class="sec" style="margin-top:0">Pôr no plano (fica fixada)</div><div class="fields"><label class="field"><span>Dia</span><select id="pd">${days}</select></label><label class="field"><span>Refeição</span><select id="ps">${slots.map(({s,i,ok})=>`<option value="${i}">${SLOTS[s]}${ok?'':' (fora do habitual)'}</option>`).join('')}</select></label></div><button class="btn fill wide" data-act="toplan" data-v="${r.id}">${ic('add')}Pôr no plano</button>`:''}
-  <a class="btn text" href="${url}" style="align-self:flex-start;text-decoration:none">${ic('open_in_new')}Abrir a nota no Obsidian</a>`;
+  <a class="btn text" href="${url}" style="align-self:flex-start;text-decoration:none">${ic('open_in_new')}Abrir a nota no Obsidian</a>${(r.sub||[]).map(x=>`<a class="btn text" href="obsidian://open?vault=${encodeURIComponent(VAULT)}&file=${encodeURIComponent(notePath(x))}" style="align-self:flex-start;text-decoration:none">${ic('open_in_new')}Abrir ${esc(x.n)}</a>`).join('')}`;
 }
 // personalizar: escolhe a refeição, procura a receita e marca os dias do plano onde ela fica fixada
 function sCustom(){
@@ -971,7 +971,7 @@ document.addEventListener('click',e=>{
     case 'macsave':{const o={ts:Date.now()};for(const m of MK){const n=parseFloat(String(document.getElementById('mac-'+m).value).replace(',','.'));if(!(n>=0)){toast('Preenche os quatro valores');return}o[m]=n}
       S.mac[v]=o;resetMac();ui.macEdit=null;save();render();toast('Macros guardados. A abrir o Obsidian…');
       setTimeout(()=>{location.href=advUri(R[v],macLine(o))},400);return}
-    case 'macreset':{const r=R[v];S.mac[v]={...rawServing(r),ts:Date.now(),reset:true};resetMac();ui.macEdit=null;save();render();
+    case 'macreset':{const r=R[v];if(r.soma)delete S.mac[v];else S.mac[v]={...rawServing(r),ts:Date.now(),reset:true};resetMac();ui.macEdit=null;save();render();
       if(r.mac){toast('A apagar o valor na nota…');setTimeout(()=>{location.href=advUri(r,'')},400)}else toast('Voltou ao cálculo pelos ingredientes');return}
     case 'custom':ensurePlan();ui.cz={i:Math.min(ui.cz.i,activeSlots().length-1),id:null,days:[],q:''};openSheet({type:'custom'});return;
     case 'czslot':ui.cz.i=+v;ui.cz.days=[];if(!ui.cz.id)ui.cz.q='';break;
