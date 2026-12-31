@@ -908,7 +908,7 @@ addEventListener('scroll',()=>document.getElementById('appbar').classList.toggle
 // riscar e apagar são imediatos; o aviso dá 5 s para anular
 let undoSnap=null;
 function undoable(msg,fn){undoSnap=JSON.stringify(S);fn();save();toast(msg,true)}
-function toast(t,undo){const regen=undo==='regen';const el=document.getElementById('toast');el.innerHTML=`<span>${esc(t)}</span>${regen?'<button data-act="regen">Gerar já</button>':undo?'<button data-act="undo">Anular</button>':''}`;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>{el.hidden=true;if(undo&&!regen)undoSnap=null},undo?5000:2500)}
+function toast(t,undo,ms){const regen=undo==='regen';const el=document.getElementById('toast');el.innerHTML=`<span>${esc(t)}</span>${regen?'<button data-act="regen">Gerar já</button>':undo?'<button data-act="undo">Anular</button>':''}`;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>{el.hidden=true;if(undo&&!regen)undoSnap=null},ms||(undo?5000:2500))}
 const calmo=matchMedia('(prefers-reduced-motion:reduce)');let aSair=0;
 function closeSheet(){const s=document.querySelector('.scrim');if(s&&!calmo.matches){if(aSair)return;s.classList.add('sai');s.firstElementChild.classList.add('sai');s.firstElementChild.style.transform='';aSair=setTimeout(()=>{aSair=0;fecha()},170)}else fecha()}
 function fecha(){if(history.state&&history.state.sheet){history.back()}else{ui.sheet=null;render()}}
@@ -953,7 +953,7 @@ document.addEventListener('click',e=>{
     case 'rmcustom':{const k=b.dataset.k;undoable(itemName(k)+' apagado',()=>{delete S.custom[k];delete S.pantry[k]});break}
     case 'addshop':{const inp=document.getElementById('sq');const n=inp.value.trim();if(!n)return;S.shop.manual.push({n});save();break}
     case 'copyshop':copyShop();return;
-    case 'exportar':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='favas-contadas-'+todayISO()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Cópia guardada nas transferências');return}
+    case 'exportar':exportar();return
     case 'rf':ui.rf=v;break;
     case 'wish':{if(S.wish.includes(v)){S.wish=S.wish.filter(x=>x!==v);toast('Tirada da lista “quero fazer”')}
       else{S.wish.push(v);ensurePlan();const at=placeWish(v);toast(at?'Posta no plano: '+slotTxt(...at):'Fica na lista: entra no próximo plano')}save();break}
@@ -1018,11 +1018,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sq'){
 // botão voltar do Android: fecha a folha aberta ou volta ao separador anterior
 window.addEventListener('popstate',e=>{const s=e.state||{};if(ui.sheet&&!s.sheet)ui.sheet=null;
   const t=s.tab||(location.hash||'').slice(1);if(TABN[t])ui.tab=t;render()});
+// O browser descarrega a cópia. O APK não sabe descarregar: pede ao Android onde a guardar (apk/, Ficheiros.java)
+async function exportar(){
+  const nome='favas-contadas-'+todayISO()+'.json',texto=JSON.stringify(S,null,1);
+  try{
+    const C=window.Capacitor;
+    if((C&&C.PluginHeaders||[]).some(p=>p.name==='Ficheiros')){if((await C.nativePromise('Ficheiros','guardar',{nome,texto})).guardado)toast('Cópia guardada');return}
+    if(/; wv\)/.test(navigator.userAgent)){toast('Esta app não consegue guardar ficheiros. Instala o APK novo por cima deste, sem desinstalar',false,8000);return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:'application/json'}));a.download=nome;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Cópia enviada para as transferências');
+  }catch(_){toast('Não deu para guardar a cópia. Tenta outra vez',false,5000)}
+}
 function copyShop(){
   const sl=shoppingList();
   const lines=[...sl.plan.map(x=>`- ${itemName(x.k)} (${fmtQ(x.k,x.g)})`),...sl.low.map(x=>`- ${itemName(x.k)}`),...S.shop.manual.map(x=>'- '+x.n)];
   const txt='Compras\n'+lines.join('\n');
-  if(navigator.share){navigator.share({title:'Compras',text:txt}).catch(()=>{});return}
+  if(navigator.share){navigator.share({title:'Compras',text:txt}).catch(e=>{if(e.name!=='AbortError')toast('Não deu para partilhar a lista')});return}
   try{navigator.clipboard.writeText(txt).then(()=>toast('Lista copiada'),()=>toast('Não deu para copiar'))}catch(_){toast('Não deu para copiar')}
 }
 
