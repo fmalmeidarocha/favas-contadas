@@ -1146,7 +1146,9 @@ const Barra=(()=>{
         const e=passoMola(grow,to.grow,by,dt,at.w),f=passoMola(pullX,to.x,by,dt),g=passoMola(pullY,to.y,by,dt),h=passoMola(strain,to.strain,by,dt,at.w);
         const sx=Math.max(.01,grow.x+strain.x),sy=Math.max(.01,grow.x-strain.x);
         if(raised||c||d||bending)bending=flex.passo(dt,at.w/2+pullX.x*sx+(x.x-at.w/2)*sx,wide+(raised?LIFT:0),at.h-8+(raised?LIFT:0));else flex.reset();
-        return {bx:pullX.x*sx,by:pullY.x*sy,sx,sy,x:x.x+flex.drift.x*flex.width.x,w:(w.x+LIFT*lift.x)*flex.width.x,h:(at.h-2*SOBRA+LIFT*lift.x)*flex.height.x,up:clamp(clear.x),size:lift.x,
+        // só a lente levantada cede: ao descer volta à forma do separador, senão pousava estreita e ao lado do ícone e cortava o nome
+        const cede=clamp(lift.x);
+        return {bx:pullX.x*sx,by:pullY.x*sy,sx,sy,x:x.x+flex.drift.x*flex.width.x*cede,w:(w.x+LIFT*lift.x)*(1+(flex.width.x-1)*cede),h:(at.h-2*SOBRA+LIFT*lift.x)*(1+(flex.height.x-1)*cede),up:clamp(clear.x),size:lift.x,
           moving:a||b||c||d||e||f||g||h||bending||arriving||lowering||!!hold};
       }};
   }
@@ -1201,7 +1203,7 @@ const Barra=(()=>{
   const tabs=[...host.querySelectorAll('[role=tab]')],badges=host.querySelectorAll('.badge');
   const defs=document.createElementNS(NS,'svg');defs.setAttribute('width',0);defs.setAttribute('height',0);defs.setAttribute('aria-hidden','true');defs.style.position='absolute';document.body.prepend(defs);
   let size=null,L=null,mov=null,now=null,raf=0,last=0,esc=-1,dobras=[],escolhida=0,sujo=true;
-  const mede=()=>({w:host.offsetWidth,h:host.offsetHeight,slots:tabs.map(e=>({x:e.offsetLeft+e.offsetWidth/2,w:e.offsetWidth+2*SOBRA}))});
+  const mede=()=>{const w=host.offsetWidth,c=(w-4*SOBRA)/tabs.length;return {w,h:host.offsetHeight,slots:tabs.map((e,i)=>({x:2*SOBRA+c*(i+.5),w:c+2*SOBRA}))}}; // por contas: offsetLeft arredonda e a pílula ficava até meio píxel ao lado do ícone
   function veste(){ // só quando a barra muda de tamanho ou o telemóvel muda de claro para escuro
     sujo=false;const dark=escuro.matches,{w,h}=size;L={w:size.slots[0].w+LIFT,h:h-2*SOBRA+LIFT};
     const tom=dark?[30/255,.62,.34]:[128/255,.55,.06],tabela=[0,1,2,3,4,5,6,7,8].map(i=>{const x=i/8;return clamp(tom[0]+x*(tom[1]-tom[2]*x)).toFixed(4)}).join(' ');
@@ -1228,7 +1230,7 @@ const Barra=(()=>{
       const kx=f.w/L.w,ky=f.h/L.h,z=1+ZOOM*f.size,tr=`translate(${(f.x-L.w/2).toFixed(2)}px,${((size.h-L.h)/2).toFixed(2)}px) scale(${kx.toFixed(4)},${ky.toFixed(4)})`,op=Math.min(1,f.up/.25).toFixed(3);
       lTras.style.transform=lFrente.style.transform=tr;tras.style.opacity=corte.style.opacity=op;luzLente.style.opacity=f.up.toFixed(3);
       copia.style.transform=`translate(${(L.w/2-f.x*z/kx).toFixed(2)}px,${(L.h/2-size.h/2*z/ky).toFixed(2)}px) scale(${(z/kx).toFixed(4)},${(z/ky).toFixed(4)})`;
-      const e=Math.round(f.up*50)/50;if(e!==esc){esc=e;for(const d of dobras)d.setAttribute('scale',FINO*e)}
+      const e=Math.round(clamp(f.size)*50)/50;if(e!==esc){esc=e;for(const d of dobras)d.setAttribute('scale',FINO*e)}
     }
     // por baixo da lente não se veem os nomes da barra, só os dela
     if(tapa){const r=Math.min(f.w,f.h)/2,a=f.x-f.w/2,b=f.x+f.w/2,c=size.h/2-f.h/2,g=size.h/2+f.h/2,n=v=>v.toFixed(1);
