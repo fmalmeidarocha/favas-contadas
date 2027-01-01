@@ -46,7 +46,7 @@ button,label{cursor:pointer;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--azul);outline-offset:2px}
 /* vidro: só no que flutua (topo ao deslizar, barra de baixo, folhas e avisos) */
-.appbar.scrolled,nav.tabs .in,.sheet,.toast{background:var(--vidro);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
+.appbar.scrolled,.sheet,.toast{background:var(--vidro);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
 .num{font-variant-numeric:tabular-nums}
 .muted{color:var(--suave)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -72,15 +72,28 @@ button,label{cursor:pointer;-webkit-user-select:none;user-select:none}
 
 main{max-width:640px;margin:0 auto;padding-block:8px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
 
-/* barra de navegação */
+/* barra de navegação: vidro que flutua. Medidas do GlassTabBar; o movimento está em Barra, no script */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;pointer-events:none;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
-nav.tabs .in{max-width:616px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:68px;padding:0 4px;border:1px solid var(--vidro-aresta);border-radius:24px;box-shadow:0 8px 24px var(--sombra);pointer-events:auto}
-nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--suave);padding:0}
-nav.tabs .ind{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;position:relative;transition:background-color .2s}
-nav.tabs button:active .ind{background-image:linear-gradient(var(--premir),var(--premir))}
-nav.tabs [aria-current] .ind{background-color:var(--escolhido);color:var(--sobre-escolhido)}
-nav.tabs [aria-current]{color:var(--tinta);font-weight:700}
-nav.tabs .badge{position:absolute;top:-2px;left:32px;min-width:16px;height:16px;border-radius:8px;background:var(--aviso);color:var(--sobre-aviso);font-size:12px;font-weight:700;line-height:16px;padding:0 4px;text-align:center}
+#tabs{--gt-flash:rgba(255,255,255,.35);position:relative;max-width:446px;height:62px;margin:0 auto;border-radius:31px;pointer-events:auto;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+#tabs .vidro,#tabs .flash{position:absolute;inset:0;border-radius:31px}
+#tabs .vidro{box-shadow:0 8px 48px rgba(0,0,0,.12)}
+#tabs.simples .vidro{background:var(--vidro);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+#tabs .luz{position:absolute;pointer-events:none;max-width:none}
+#tabs .flash{overflow:hidden;pointer-events:none}
+#tabs .flash i{position:absolute;width:204px;height:204px;margin:-102px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,var(--gt-flash),transparent)}
+#tabs .pilula{position:absolute;left:0;top:4px;bottom:4px;border-radius:27px;background:var(--escolhido);pointer-events:none}
+#tabs .lente{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
+#tabs .tras,#tabs .corte,#tabs .dobra{position:absolute;inset:0;border-radius:999px}
+#tabs .corte{overflow:hidden}
+#tabs .fila{position:absolute;inset:0;display:flex;padding:4px 8px}
+#tabs .copia{inset:0 auto auto 0;transform-origin:0 0;color:var(--azul)}
+#tabs [role=tab],#tabs .sep{flex:1 1 0;min-width:0;border:0;background:none;border-radius:27px;padding:1px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;line-height:14px;font-weight:600;color:var(--tinta)}
+#tabs .sep{color:inherit}
+#tabs [aria-selected=true]{color:var(--azul)}#tabs.mexe [aria-selected=true]{color:var(--tinta)}
+#tabs [role=tab]:focus-visible{outline-offset:-2px}#tabs.dedo [role=tab]:focus-visible{outline:none}
+#tabs .ic{position:relative;height:28px}#tabs .ic .ms{font-size:28px}
+#tabs .badge{position:absolute;top:-2px;left:18px;min-width:16px;height:16px;border-radius:8px;background:var(--aviso);color:var(--sobre-aviso);font-size:12px;font-weight:700;line-height:16px;padding:0 4px;text-align:center}
+@media (prefers-color-scheme:dark){#tabs{--gt-flash:rgba(255,255,255,.18)}#tabs .vidro{box-shadow:0 8px 48px rgba(0,0,0,.18)}}
 
 /* listas agrupadas */
 .sec{font:600 18px/1.25 var(--letra);color:var(--tinta);margin:16px 0 -4px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:24px}
@@ -229,8 +242,8 @@ summary::-webkit-details-marker{display:none}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="simbolo" viewBox="0 0 256 256"><path fill="#E9EEEF" d="M51.6 73.5L51.6 228.0L97.1 197.3L97.1 42.8Z"/><path fill="#4ABED7" d="M121.2 61.9L126.9 60.0L132.2 59.0L137.2 58.8L141.8 59.2L145.9 60.4L149.7 62.1L153.0 64.4L155.8 67.2L158.2 70.5L160.0 74.2L161.3 78.4L162.0 83.0L162.0 88.0L161.3 93.2L159.8 98.8L157.6 104.5L154.4 110.5L150.4 116.5L145.4 122.7L139.4 128.8L132.3 135.0L124.1 141.0L105.6 153.7L105.6 161.8L163.7 122.2L172.2 115.9L179.7 109.5L186.1 102.9L191.5 96.3L195.9 89.7L199.4 83.1L201.9 76.6L203.6 70.3L204.4 64.2L204.4 58.3L203.6 52.8L202.0 47.6L199.7 42.9L196.7 38.7L193.0 35.1L188.8 32.2L184.0 30.0L178.8 28.6L173.2 28.0L167.2 28.3L161.0 29.5L154.6 31.6L147.9 34.7L141.2 38.8L105.6 62.9L105.6 70.9L111.2 67.1L115.2 64.7Z"/></symbol></svg>
 
 <header class="appbar" id="appbar"><div class="in"><span class="simbolo" role="img" aria-label="Pulse"><svg><use href="#simbolo"/></svg></span><h1 id="ttl">Plano</h1><span class="sub" id="sync"></span><span id="acts"></span></div></header>
-<main id="app"></main>
-<nav class="tabs" aria-label="Secções"><div class="in" id="tabs"></div></nav>
+<div role="tabpanel" id="painel"><main id="app"></main></div>
+<nav class="tabs" aria-label="Secções"><div id="tabs" role="tablist" aria-label="Secções"></div></nav>
 <div id="sheet"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
@@ -631,7 +644,7 @@ function render(){
   const acts={plano:`<button class="btn fill" style="height:40px" data-act="now">${ic('restaurant')}Comer agora</button><button class="ibtn" data-act="regen" aria-label="Gerar outro plano" title="Gerar outro plano. As refeições fixadas ficam">${ic('refresh')}</button>`,
     compras:n?`<button class="ibtn" data-act="copyshop" aria-label="Partilhar lista" title="Partilhar lista">${ic('share')}</button>`:''}[ui.tab]||'';
   document.getElementById('acts').innerHTML=acts;
-  document.getElementById('tabs').innerHTML=Object.entries(TABS).map(([t,[l,i]])=>`<button data-act="tab" data-v="${t}" ${ui.tab===t?'aria-current="page"':''}><span class="ind">${ic(i,ui.tab===t?'fill':'')}${t==='compras'&&n?`<span class="badge">${n>99?'99+':n}</span>`:''}</span>${l}</button>`).join('');
+  Barra.atualiza(ui.tab,n);
   document.getElementById('app').innerHTML=({plano:vPlano,despensa:vDespensa,compras:()=>vCompras(sl),receitas:vReceitas,objetivos:vObjetivos})[ui.tab]();
   if(render._t!==ui.tab){render._t=ui.tab;entrada()}
   renderSheet();
@@ -1058,6 +1071,213 @@ function copyShop(){
   if(navigator.share){navigator.share({title:'Compras',text:txt}).catch(e=>{if(e.name!=='AbortError')toast('Não deu para partilhar a lista')});return}
   try{navigator.clipboard.writeText(txt).then(()=>toast('Lista copiada'),()=>toast('Não deu para copiar'))}catch(_){toast('Não deu para copiar')}
 }
+
+// ---------- Barra de separadores de vidro
+// Comportamento, valores e ótica de GlassTabBar (github.com/bilalgursen/liquid-glass), que os traz de github.com/unzoid/liquid-glass.
+// Aqui em JS e CSS simples: o vidro é backdrop-filter com filtros SVG em vez de WebGL. Não afinar os números a olho.
+/* MIT License
+   Copyright (c) 2026 Bilal Abdullah Gürşen
+   Copyright (c) 2026 Glass HQ
+   Copyright (c) 2026 unzoid
+   Copyright (c) 2026 ktiays (UiUi)
+   Copyright (c) 2025-2026 ktiays (IPR)
+   Copyright (c) 2024-Present ktiays (Respring)
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
+const Barra=(()=>{
+  const host=document.getElementById('tabs'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+  // --- movimento (glass-tab-bar-motion.ts)
+  const ASSENTA={response:.4,damping:.85},SEGUE={response:.2,damping:.85},LARGURA={response:.25,damping:1},SOBE={response:.25,damping:1},DESCE={response:.4,damping:1};
+  const LIFT=16,ZOOM=.16,HANG=.22,PERTO=8,PUXA=32,SOBRA=4;
+  const mola=(x=0)=>({x,v:0});
+  function passoMola(s,t,{response,damping:z},dt,un=1){
+    const o=2*Math.PI/response,d=s.x-t;
+    if(z>.9995){const b=s.v+o*d,e=Math.exp(-o*dt);s.x=t+(d+b*dt)*e;s.v=(s.v-o*b*dt)*e}
+    else{const wd=o*Math.sqrt(1-z*z),b=(s.v+z*o*d)/wd,e=Math.exp(-z*o*dt),c=Math.cos(wd*dt),n=Math.sin(wd*dt),x=(d*c+b*n)*e;s.x=t+x;s.v=e*wd*(b*c-d*n)-z*o*x}
+    const k=Math.max(1,Math.abs(t));
+    if((Math.abs(s.x-t)<5e-4*k&&Math.abs(s.v)<.005*k)||(Math.abs(s.x-t)*un<.01&&Math.abs(s.v)*un<.2)){s.x=t;s.v=0;return false}
+    return true;
+  }
+  function peso(w,h){const l=Math.max(w,h),p=l<120,t=p?0:clamp((Math.min(w,h)-44)/116),s=p?0:clamp((l-44)/116);
+    return {scale:l>0?1+(16-12*t)/l:1,threshold:p?2000:6000+18000*t,hold:{response:.262+.052*s,damping:.625},release:{response:.4-.04*s,damping:.375+.225*s}}}
+  function macio(x,a,b){const e=clamp(x,a,b),t=(b-a)/3;return t>0?e+t*Math.tanh(.55*(x-e)/t):e}
+  // a lente cede à própria velocidade: a acelerar estica e afina, a travar encolhe
+  function criaFlex(){
+    const width=mola(1),height=mola(1),drift=mola();let at=null,vel=0,mud=0,tem=false,desde=0,to={w:1,h:1,x:0,by:{response:.444,damping:.56}};
+    return {width,height,drift,
+      reset(){at=null;tem=false;vel=mud=desde=0;width.x=height.x=1;drift.x=width.v=height.v=drift.v=0;to={...to,w:1,h:1,x:0}},
+      passo(dt,x,w,h){
+        desde+=dt;const des=x+drift.x*width.x;
+        if(at===null||desde>.05+1e-9){tem=false;at=des;vel=mud=desde=0}
+        else if(desde>=.4/120){const nx=at+.3*(des-at),p=tem?.3:1,ag=vel+p*((nx-at)/desde-vel);mud+=p*((Math.abs(ag)-Math.abs(vel))/desde-mud);vel=ag;at=nx;tem=true;desde=0}
+        const a=passoMola(width,to.w,to.by,dt,w),b=passoMola(height,to.h,to.by,dt,h),c=passoMola(drift,to.x,to.by,dt);
+        const t=clamp((Math.min(w,h)-37)/33),room=10+90*t,low=.9-.15*t,high=1.1+.05*t,push=Math.abs(mud)<.001?0:mud/(2000+500*t),larg=Math.min(high,1+room/w),fino=Math.max(low,1-room/h);
+        const sx=macio(1+push*(larg-1),Math.max(low,1-room/w),larg),sy=macio(1+push*(fino-1),fino,Math.min(high,1+room/h));
+        to={w:sx,h:sy,x:(1-sx)*w/2*(vel<-.001?-1:1),by:{response:.444+.056*t,damping:.56+.34*t}};
+        return a||b||c||Math.abs(sx-width.x)>1e-4||Math.abs(sy-height.x)>1e-4;
+      }};
+  }
+  function criaMovimento(size,sel){
+    let at=size,index=sel;const centro=i=>at.slots[i]?at.slots[i].x:at.w/2;
+    const x=mola(centro(index)),w=mola(at.slots[index].w);let goal=x.x,wide=w.x,how=ASSENTA;
+    const lift=mola(),clear=mola();let raised=false,raisedFor=0,lowering=false,arriving=false,bending=false;
+    const flex=criaFlex(),grow=mola(1),pullX=mola(),pullY=mola(),strain=mola();let weight=peso(at.w,at.h),to={grow:1,x:0,y:0,strain:0},hold=null;
+    const dentro=(s,px)=>!!s&&px>=s.x-s.w/2&&px<s.x+s.w/2;
+    const tabAt=px=>dentro(at.slots[index],px)?index:at.slots.findIndex(s=>dentro(s,px));
+    const nearest=px=>at.slots.reduce((b,s,i)=>Math.abs(s.x-px)<Math.abs(centro(b)-px)?i:b,0);
+    const travel=(i,t,by)=>{goal=t;wide=at.slots[i].w;how=by};
+    const pullTo=p=>{const along=(now,ini,len)=>{const way=now-ini,ins=clamp(now,0,len)-clamp(ini,0,len);return Math.sign(way)*Math.min(PUXA/Math.max(1,len),(Math.abs(way)-.75*Math.abs(ins))/weight.threshold)};
+      const dx=along(p.x,hold.from.x,at.w),dy=along(p.y,hold.from.y,at.h);to={grow:weight.scale,x:dx*at.w,y:dy*at.h,strain:Math.abs(dx)-Math.abs(dy)}};
+    return {
+      get selected(){return index},get held(){return !!hold},
+      layout(n){at=n;weight=peso(at.w,at.h);if(!hold)travel(index,centro(index),ASSENTA)},
+      rest(i){index=i;travel(i,centro(i),ASSENTA);x.x=goal;w.x=wide;x.v=w.v=0},
+      press(p){const i=tabAt(p.x);if(i<0)return false;arriving=lowering=false;hold={index:i,from:p,over:i,dragged:false};pullTo(p);travel(i,centro(i),ASSENTA);raised=true;raisedFor=0;return true},
+      move(p){if(!hold)return;const way=p.x-hold.from.x,n=tabAt(p.x);hold.over=n>=0?n:nearest(p.x);pullTo(p);if(way===0&&!hold.dragged)return;hold.dragged=true;
+        const half=at.slots[hold.over].w/2;travel(hold.over,clamp(centro(hold.index)+way,half,Math.max(half,at.w-half)),SEGUE)},
+      release(ok){if(!hold)return index;const {over}=hold;hold=null;to={grow:1,x:0,y:0,strain:0};if(ok)index=over;travel(index,centro(index),ASSENTA);arriving=Math.abs(x.x-goal)>=PERTO;lowering=!arriving;return index},
+      select(i){if(hold||i===index)return;index=i;travel(i,centro(i),ASSENTA)},
+      passo(dt){
+        const a=passoMola(x,goal,how,dt),b=passoMola(w,wide,LARGURA,dt);
+        if(arriving&&Math.abs(x.x-goal)<PERTO){arriving=false;lowering=true}
+        raisedFor+=dt;if(lowering&&raisedFor>=HANG)raised=lowering=false;
+        const c=passoMola(lift,raised?1:0,SOBE,dt,LIFT),d=passoMola(clear,raised?1:0,raised?SOBE:DESCE,dt,2),by=hold?weight.hold:weight.release;
+        const e=passoMola(grow,to.grow,by,dt,at.w),f=passoMola(pullX,to.x,by,dt),g=passoMola(pullY,to.y,by,dt),h=passoMola(strain,to.strain,by,dt,at.w);
+        const sx=Math.max(.01,grow.x+strain.x),sy=Math.max(.01,grow.x-strain.x);
+        if(raised||c||d||bending)bending=flex.passo(dt,at.w/2+pullX.x*sx+(x.x-at.w/2)*sx,wide+(raised?LIFT:0),at.h-8+(raised?LIFT:0));else flex.reset();
+        return {bx:pullX.x*sx,by:pullY.x*sy,sx,sy,x:x.x+flex.drift.x*flex.width.x,w:(w.x+LIFT*lift.x)*flex.width.x,h:(at.h-2*SOBRA+LIFT*lift.x)*flex.height.x,up:clamp(clear.x),size:lift.x,
+          moving:a||b||c||d||e||f||g||h||bending||arriving||lowering||!!hold};
+      }};
+  }
+
+  // --- vidro (engine.ts: tabLens, tabFace, faceFinish; glass-surface.tsx: FROSTED e HYBRID)
+  const perfil=(d,b)=>{const t=clamp(d/Math.max(b,1e-4));return 1-Math.sqrt(t*(2-t))};
+  const campo=(x,y,hx,hy)=>{const r=Math.min(hx,hy),vx=x-clamp(x,r-hx,hx-r),vy=y-clamp(y,r-hy,hy-r),l=Math.hypot(vx,vy);return l>1e-4?[vx/l,vy/l,l-r]:[0,-1,-r]};
+  const suave=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+  const cobre=(d,px)=>1-suave(-.8*px,.8*px,d);
+  const risca=(d,l,px)=>Math.max((7*(cobre(d-l*.173,px)+cobre(d-l*.827,px))+16*cobre(d-l*.5,px))/30-cobre(d,px),0);
+  const aresta=x=>{const a=Math.abs(x)*.70710678,t=1+a*(.278393+a*(.230389+a*(.000972+a*.078108))),q=t*t;return .5*(1+Math.sign(x)*(1-1/(q*q)))};
+  const escuro=matchMedia('(prefers-color-scheme:dark)'),comFiltro=!!window.chrome||/Chrome\//.test(navigator.userAgent);
+  const NS='http://www.w3.org/2000/svg';
+  // por cada ponto, de onde vem a imagem: o que está por trás (barra e página) e os nomes dobram de maneira diferente
+  const deTras=(x,y,hx,hy)=>{const [nx,ny,d]=campo(x,y,hx,hy);if(d>=0)return [0,0];const s=2*Math.min(hx,hy),i=Math.min(60,.15*s)*perfil(-d,Math.min(.1*s,20)),k=9*perfil(-d+i,36)-i;return [nx*k,ny*k]};
+  const dosNomes=(x,y,hx,hy)=>{const [nx,ny,d]=campo(x,y,hx,hy);if(d>=0)return [0,0];const s=2*Math.min(hx,hy),m=.2*s*perfil(-d,.16*s),k=-(m+17.5*perfil(-d+m,11.2));return [nx*k,ny*k]};
+  const daBarra=(x,y,hx,hy)=>{const [nx,ny,d]=campo(x,y,hx,hy);if(d>=0)return [0,0];const m=Math.min(hx,hy),k=-m*Math.min(1,60/m)*perfil(-d,Math.min(20,m/2));return [nx*k,ny*k]};
+  // as cores separam-se na borda: canal R para um lado, B para o outro (3 imagens em vez das 7 do original, por isso mais juntas e um pouco desfocadas)
+  const canal=(f,lado)=>(x,y,hx,hy)=>{const o=f(x,y,hx,hy);if(!lado)return o;const [nx,ny,d]=campo(x,y,hx,hy);if(d>=0||d<=-14)return o;
+    const k=lado*.8*2*Math.min(hx,hy)/57,wx=(-.258819*nx+.965926*ny)*k,wy=(.965926*nx+.258819*ny)*k,q=f(x+wx,y+wy,hx,hy),p=1+d/14;return [o[0]+p*(q[0]+wx-o[0]),o[1]+p*(q[1]+wy-o[1])]};
+  const ESC=72,FINO=32; // quanto o mapa consegue deslocar: a barra precisa de mais, a lente de mais precisão
+  function mapa(f,w,h,e,r=2){const c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);const g=c.getContext('2d'),im=g.createImageData(c.width,c.height),p=im.data;
+    for(let j=0,o=0;j<c.height;j++)for(let i=0;i<c.width;i++,o+=4){const [dx,dy]=f((i+.5)/r-w/2,(j+.5)/r-h/2,w/2,h/2);p[o]=Math.round(255*(.5+dx/e));p[o+1]=Math.round(255*(.5+dy/e));p[o+2]=128;p[o+3]=255}
+    g.putImageData(im,0,0);return c.toDataURL()}
+  const imagem=(f,w,h,nome,e=FINO)=>`<feImage href="${mapa(f,w,h,e)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="${nome}"/>`;
+  const dobra=(de,m,r,e=FINO)=>`<feDisplacementMap in="${de}" in2="${m}" scale="${e}" xChannelSelector="R" yChannelSelector="G" result="${r}"/>`;
+  const cabeca=(id,w,h)=>`<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">`;
+  const so=c=>{const l=i=>i===c?[0,1,2,3,4].map(k=>k===c?1:0).join(' '):'0 0 0 0 0';return `${l(0)} ${l(1)} ${l(2)} 0 0 0 1 0`};
+  const lenteFiltro=(id,f,w,h)=>cabeca(id,w,h)+[1,0,-1].map((l,i)=>imagem(canal(f,l),w,h,'m'+i)+dobra('SourceGraphic','m'+i,'d'+i)+`<feGaussianBlur in="d${i}" stdDeviation="${l?.6:.3}" result="b${i}"/><feColorMatrix in="b${i}" values="${so(i)}" result="c${i}"/>`).join('')+'<feBlend in="c0" in2="c1" mode="screen" result="s"/><feBlend in="s" in2="c2" mode="screen"/></filter>';
+  // luz, linha e sombra da face, ponto a ponto: cada um fica "A × fundo + B", que é uma cor com opacidade
+  function face(c,w,h,M,luz,lente,dark){
+    const r=Math.min(devicePixelRatio||1,2),px=1/r,W=Math.round((w+2*M)*r),H=Math.round((h+2*M)*r);c.width=W;c.height=H;c.style.cssText=`left:${-M}px;top:${-M}px;width:${w+2*M}px;height:${h+2*M}px`;
+    const g=c.getContext('2d'),im=g.createImageData(W,H),p=im.data,hx=w/2,hy=h/2,mn=Math.min(hx,hy),lum=dark?.35:.95;
+    for(let j=0,o=0;j<H;j++)for(let i=0;i<W;i++,o+=4){
+      const x=(i+.5)/r-M-hx,y=(j+.5)/r-M-hy,[nx,ny,d]=campo(x,y,hx,hy),cv=cobre(d,px),f=Math.max(-d,0);let A=1,B=0,s=0;
+      if(cv<1){if(lente){const q=campo(x,y-8,hx,hy)[2];s=.1*(aresta((q+4)/3)-aresta(q/3))}
+        const li=risca(d,.85,px)*Math.min(luz.linha*(luz.teto+(1-luz.teto)*(1-Math.abs(ny)))/lum,.9);s+=Math.min((lente?1.45+.6*Math.abs(ny):1)*li,.95)*(1-s)}
+      if(cv>0&&d>-18){const fc=-ny,bump=f<7?suave(0,7,f):1-suave(7,18,f);A=1-.019*(Math.max(fc,0)*bump+(1-Math.abs(fc))*(1-suave(5,17,f)));
+        const sh=Math.abs(fc*fc*fc),k1=luz.folha*sh*Math.max(1-f/6,0),k2=Math.min(luz.brilho*sh*risca(-d,1.02,px)/Math.max(cv,1e-4),1);
+        A*=1-k1;B=k1;A*=1-k2;B=B*(1-k2)+k2;
+        if(lente){const m=1-Math.min(risca(-d,px*.9,px)/Math.max(cv,1e-4),1)*(dark?.07*(1-Math.abs(ny)):.16);A*=m;B*=m;const pe=1-suave(.16,.4,f/mn);A=1-pe*(1-A);B*=pe}}
+      const al=cv*(1-A)+s*(1-cv),v=al>0?cv*B/al:0;p[o]=p[o+1]=p[o+2]=Math.round(255*clamp(v));p[o+3]=Math.round(255*clamp(al))}
+    g.putImageData(im,0,0);
+  }
+
+  // --- peças
+  const botoes=Object.entries(TABS).map(([t,[l,i]])=>[t,`<span class="ic">${ic(i)}${t==='compras'?'<span class="badge" hidden></span>':''}</span><span class="nm">${l}</span>`]);
+  host.innerHTML=`<div class="vidro"></div><canvas class="luz"></canvas><div class="flash"><i></i></div><span class="pilula"></span><div class="lente"><div class="tras"></div></div>
+    <div class="fila">${botoes.map(([t,h])=>`<button role="tab" id="tab-${t}" aria-controls="painel" data-act="tab" data-v="${t}">${h}</button>`).join('')}</div>
+    <div class="lente"><div class="corte"><div class="dobra"><div class="fila copia" aria-hidden="true">${botoes.map(([,h])=>`<span class="sep">${h}</span>`).join('')}</div></div></div><canvas class="luz"></canvas></div>`;
+  const $=s=>host.querySelector(s),vidro=$('.vidro'),pilula=$('.pilula'),[lTras,lFrente]=host.querySelectorAll('.lente'),tras=$('.tras'),corte=$('.corte'),dobraEl=$('.dobra'),copia=$('.copia'),fila=$('.fila'),luzBarra=host.querySelector(':scope>.luz'),luzLente=lFrente.querySelector('.luz'),flash=$('.flash i');
+  const tabs=[...host.querySelectorAll('[role=tab]')],badges=host.querySelectorAll('.badge');
+  const defs=document.createElementNS(NS,'svg');defs.setAttribute('width',0);defs.setAttribute('height',0);defs.setAttribute('aria-hidden','true');defs.style.position='absolute';document.body.prepend(defs);
+  let size=null,L=null,mov=null,now=null,raf=0,last=0,esc=-1,dobras=[],escolhida=0,sujo=true;
+  const mede=()=>({w:host.offsetWidth,h:host.offsetHeight,slots:tabs.map(e=>({x:e.offsetLeft+e.offsetWidth/2,w:e.offsetWidth+2*SOBRA}))});
+  function veste(){ // só quando a barra muda de tamanho ou o telemóvel muda de claro para escuro
+    sujo=false;const dark=escuro.matches,{w,h}=size;L={w:size.slots[0].w+LIFT,h:h-2*SOBRA+LIFT};
+    const tom=dark?[30/255,.62,.34]:[128/255,.55,.06],tabela=[0,1,2,3,4,5,6,7,8].map(i=>{const x=i/8;return clamp(tom[0]+x*(tom[1]-tom[2]*x)).toFixed(4)}).join(' ');
+    if(comFiltro){
+      defs.innerHTML=cabeca('vidro-barra',w,h)+imagem(daBarra,w,h,'m',ESC)+dobra('SourceGraphic','m','d',ESC)+`<feComponentTransfer in="d">${['R','G','B'].map(c=>`<feFunc${c} type="table" tableValues="${tabela}"/>`).join('')}</feComponentTransfer></filter>`+lenteFiltro('vidro-tras',deTras,L.w,L.h)+cabeca('vidro-nomes',L.w,L.h)+imagem(dosNomes,L.w,L.h,'m')+dobra('SourceGraphic','m','d')+'<feGaussianBlur stdDeviation=".3"/></filter>';
+      vidro.style.backdropFilter=`blur(10px) saturate(${dark?1.3:1.2}) url(#vidro-barra)`;tras.style.backdropFilter='url(#vidro-tras)';dobraEl.style.filter='url(#vidro-nomes)';
+      dobras=[...defs.querySelectorAll('#vidro-tras feDisplacementMap,#vidro-nomes feDisplacementMap')];
+    }else host.classList.add('simples');
+    for(const e of [lTras,lFrente]){e.style.width=L.w+'px';e.style.height=L.h+'px'}
+    face(luzBarra,w,h,4,dark?{brilho:.275*1.5,folha:.0825,linha:0,teto:0}:{brilho:.198*1.5,folha:.099,linha:.38,teto:.3},false,dark);
+    face(luzLente,L.w,L.h,24,dark?{brilho:.275,folha:.0825,linha:.46,teto:0}:{brilho:.198,folha:.099,linha:.38,teto:.3},true,dark);
+    copia.style.width=w+'px';copia.style.height=h+'px';
+  }
+  function poePilula(x,w,h,op){const s=size.slots[0];pilula.style.width=s.w+'px';pilula.style.transform=`translate(${x-s.w/2}px,0) scale(${w/s.w},${h/(size.h-2*SOBRA)})`;pilula.style.opacity=op}
+  function para(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;now=null;host.style.translate=host.style.scale='';host.classList.remove('mexe');lTras.style.visibility=lFrente.style.visibility='hidden';fila.style.clipPath='';
+    const s=size.slots[mov.selected];poePilula(s.x,s.w,size.h-2*SOBRA,1)}
+  function quadro(t){
+    raf=0;const f=mov.passo(last?Math.min((t-last)/1000,1/30):1/60);last=t;
+    if(!f.moving){para();return}
+    now=f;host.style.translate=`${f.bx.toFixed(3)}px ${f.by.toFixed(3)}px`;host.style.scale=`${f.sx.toFixed(5)} ${f.sy.toFixed(5)}`;
+    poePilula(f.x,f.w,f.h,(1-f.up).toFixed(3));
+    const ve=f.up>=.002,tapa=f.up>=.25;lTras.style.visibility=lFrente.style.visibility=ve?'visible':'hidden';host.classList.toggle('mexe',tapa);
+    if(ve){
+      const kx=f.w/L.w,ky=f.h/L.h,z=1+ZOOM*f.size,tr=`translate(${(f.x-L.w/2).toFixed(2)}px,${((size.h-L.h)/2).toFixed(2)}px) scale(${kx.toFixed(4)},${ky.toFixed(4)})`,op=Math.min(1,f.up/.25).toFixed(3);
+      lTras.style.transform=lFrente.style.transform=tr;tras.style.opacity=corte.style.opacity=op;luzLente.style.opacity=f.up.toFixed(3);
+      copia.style.transform=`translate(${(L.w/2-f.x*z/kx).toFixed(2)}px,${(L.h/2-size.h/2*z/ky).toFixed(2)}px) scale(${(z/kx).toFixed(4)},${(z/ky).toFixed(4)})`;
+      const e=Math.round(f.up*50)/50;if(e!==esc){esc=e;for(const d of dobras)d.setAttribute('scale',FINO*e)}
+    }
+    // por baixo da lente não se veem os nomes da barra, só os dela
+    if(tapa){const r=Math.min(f.w,f.h)/2,a=f.x-f.w/2,b=f.x+f.w/2,c=size.h/2-f.h/2,g=size.h/2+f.h/2,n=v=>v.toFixed(1);
+      fila.style.clipPath=`path(evenodd,"M-60 -60H${size.w+60}V${size.h+60}H-60ZM${n(a+r)} ${n(c)}H${n(b-r)}A${n(r)} ${n(r)} 0 0 1 ${n(b-r)} ${n(g)}H${n(a+r)}A${n(r)} ${n(r)} 0 0 1 ${n(a+r)} ${n(c)}Z")`}
+    else fila.style.clipPath='';
+    raf=requestAnimationFrame(quadro);
+  }
+  const corre=()=>{if(!raf)raf=requestAnimationFrame(quadro)};
+  const prepara=()=>{size=mede();if(sujo)veste();mov.layout(size);mov.rest(escolhida)};
+
+  // --- dedo: tocar, arrastar, largar
+  let dedo=-1,base={x:0,y:0},largou=-1e9;
+  const local=e=>({x:e.clientX-base.x,y:e.clientY-base.y});
+  const anda=e=>{if(e.pointerId===dedo){mov.move(local(e));corre()}};
+  const larga=e=>{
+    if(e.pointerId!==dedo)return;dedo=-1;removeEventListener('pointermove',anda);removeEventListener('pointerup',larga);removeEventListener('pointercancel',larga);
+    const ok=e.type==='pointerup',i=mov.release(ok);corre();if(!ok)return; // cancelado: o Android ficou com o gesto (voltar, deslizar a página)
+    largou=performance.now();tabs[i].click();
+  };
+  host.addEventListener('pointerdown',e=>{
+    host.classList.add('dedo');if(e.button!==0||dedo!==-1||calmo.matches)return;
+    if(!now)prepara();
+    const r=host.getBoundingClientRect();base={x:r.left+r.width/2-(now?now.bx:0)-size.w/2,y:r.top+r.height/2-(now?now.by:0)-size.h/2};
+    const p=local(e);if(!mov.press(p))return;dedo=e.pointerId;
+    addEventListener('pointermove',anda);addEventListener('pointerup',larga);addEventListener('pointercancel',larga);
+    flash.style.left=p.x+'px';flash.style.top=p.y+'px';
+    flash.animate([{opacity:0,transform:'scale(1)'},{opacity:1,transform:'scale(1.1)',offset:.06},{opacity:1,transform:'scale(1.5)',offset:.25},{opacity:0,transform:'scale(2.8)'}],{duration:800,easing:'ease-out'});
+    corre();
+  });
+  host.addEventListener('click',e=>{if(!e.isTrusted||e.detail===0||performance.now()-largou>500)return;e.preventDefault();e.stopPropagation()},true);
+  addEventListener('keydown',()=>host.classList.remove('dedo'),true);
+  host.addEventListener('keydown',e=>{const n=tabs.length,i=tabs.indexOf(document.activeElement);if(i<0||e.ctrlKey||e.altKey||e.metaKey)return;
+    const j={ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n,Home:0,End:n-1}[e.key];if(j===undefined)return;e.preventDefault();tabs[j].focus();if(j!==escolhida)tabs[j].click()});
+  const refaz=()=>{if(!mov)return;const n=mede();if(!sujo&&n.w===size.w&&n.h===size.h)return;size=n;veste();mov.layout(size);if(!now){mov.rest(escolhida);para()}};
+  new ResizeObserver(refaz).observe(host);
+  escuro.addEventListener('change',()=>{sujo=true;refaz()});
+
+  return {atualiza(tab,n){
+    const i=tabs.findIndex(b=>b.dataset.v===tab);escolhida=i;
+    tabs.forEach((b,k)=>{b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1});
+    document.getElementById('painel').setAttribute('aria-labelledby','tab-'+tab);
+    badges.forEach(b=>{b.hidden=!n;b.textContent=n>99?'99+':n});
+    if(!mov){size=mede();mov=criaMovimento(size,i);veste();para();return}
+    if(mov.held||i===mov.selected)return;
+    if(calmo.matches){mov.rest(i);para();return}
+    if(!now){const de=mov.selected;size=mede();if(sujo)veste();mov.layout(size);mov.rest(de)}
+    mov.select(i);corre();
+  }};
+})();
 
 // ---------- Arranque
 (function(){
