@@ -534,7 +534,7 @@ function tidyMac(){S.mac=S.mac||{};for(const [id,l] of Object.entries(S.mac||{})
 function ensurePlan(){tidyMac();if(!S.plan||!S.plan.days||!S.plan.days.length||S.plan.slots!==S.goals.slots.join()||S.plan.days.some(d=>d.meals.some(m=>!validMeal(m))))generatePlan(false)}
 function todayISO(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function dayLabel(d){const [y,mo,da]=S.plan.start.split('-').map(Number);const t=new Date(y,mo-1,da+d);
-  const wd=['dom','seg','ter','qua','qui','sex','sáb'][t.getDay()];return (d===0&&S.plan.start===todayISO()?'Hoje':wd.charAt(0).toUpperCase()+wd.slice(1))+' '+t.getDate()}
+  const wd=['dom','seg','ter','qua','qui','sex','sáb'][t.getDay()];return (d===todayIdx()?'Hoje':wd.charAt(0).toUpperCase()+wd.slice(1))+' '+t.getDate()}
 // põe uma receita da lista "quero fazer" no primeiro lugar livre que sirva (de amanhã em diante, se houver)
 function placeWish(id){
   const r=R[id],sl=activeSlots(),days=S.plan.days.length;
@@ -646,6 +646,8 @@ function render(){
   document.getElementById('acts').innerHTML=acts;
   Barra.atualiza(ui.tab,n);
   document.getElementById('app').innerHTML=({plano:vPlano,despensa:vDespensa,compras:()=>vCompras(sl),receitas:vReceitas,objetivos:vObjetivos})[ui.tab]();
+  // o dia escolhido fica à vista na fila de dias
+  if(ui.tab==='plano'){const c=document.querySelector('#app .chips [aria-pressed=true]'),f=c&&c.parentNode;if(f){const a=c.getBoundingClientRect(),b=f.getBoundingClientRect();f.scrollLeft+=a.left+a.width/2-b.left-b.width/2}}
   if(render._t!==ui.tab){render._t=ui.tab;entrada()}
   renderSheet();
 }
@@ -890,6 +892,8 @@ function customResults(){
 // comer agora: só o que dá para fazer já com o que está em casa, para a refeição desta hora
 const todayIdx=()=>{if(!S.plan)return -1;const [y,mo,da]=S.plan.start.split('-').map(Number),[y2,m2,d2]=todayISO().split('-').map(Number);
   const n=Math.round((new Date(y2,m2-1,d2)-new Date(y,mo-1,da))/864e5);return n>=0&&n<S.plan.days.length?n:-1};
+// o dia em que o plano abre: hoje ou, se o plano já acabou, o último dia
+const diaDeAbrir=()=>{const i=todayIdx();return i>=0?i:S.plan&&S.plan.start<todayISO()?S.plan.days.length-1:0};
 function slotNow(){const h=new Date().getHours()+new Date().getMinutes()/60,sl=activeSlots().map(([x])=>x);
   // cada refeição vale até esta hora; se nenhuma servir, a última do dia
   const tem=x=>sl.includes(x),ate={pa:tem('lm')?10:11,lm:12,al:tem('la')?15.5:19,la:19,ja:tem('ce')?22:24,ce:24};
@@ -1290,7 +1294,10 @@ const Barra=(()=>{
   if(!S.goals.mode)S.goals.mode='g';
   syncGoals(S.goals);
   try{history.replaceState({tab:ui.tab},'')}catch(_){}
-  ensurePlan();render();
+  ensurePlan();ui.day=diaDeAbrir();render();
+  // a app fica aberta de um dia para o outro: ao voltar a ela noutro dia, passa para o novo hoje
+  let visto=todayISO();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden||ui.sheet||visto===todayISO())return;visto=todayISO();ensurePlan();ui.day=diaDeAbrir();render()});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // no telemóvel a app fica aberta dias a fio: ao voltar a ela vê se há receitas novas no site e recarrega
 const MYV=((document.querySelector('script[src^="dados.js"]')||{}).src||'').match(/v=(\w+)/)?.[1];let lastChk=0;
