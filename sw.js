@@ -1,6 +1,6 @@
 // Rede primeiro (para apanhar receitas novas), cache quando não há rede
-const CACHE='favas-6c3f28c8da';
-const BASE=['./','index.html','dados.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
+const CACHE='favas-f194a95fa9';
+const BASE=['./','index.html','dados.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','fontes/outfit-400.woff2','fontes/outfit-500.woff2','fontes/outfit-600.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
